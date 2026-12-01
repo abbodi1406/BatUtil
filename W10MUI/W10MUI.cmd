@@ -1,5 +1,5 @@
 @setlocal DisableDelayedExpansion
-@set uiv=v25.2
+@set uiv=v26.0
 @echo off
 
 set DVDPATH=
@@ -109,8 +109,11 @@ if "%MOUNTDIR:~-1%"=="\" set "MOUNTDIR=%MOUNTDIR:~0,-1%"
 set "INSTALLMOUNTDIR=%MOUNTDIR%\install"
 set "WINREMOUNTDIR=%MOUNTDIR%\winre"
 set "BOOTMOUNTDIR=%MOUNTDIR%\boot"
-set EAlang=(ja-jp,ko-kr,zh-cn,zh-hk,zh-tw)
-set bootmui=(appraiser.dll,arunres.dll,cmisetup.dll,compatctrl.dll,compatprovider.dll,deployprovider.dll,dism.exe,dismapi.dll,dismcore.dll,dismprov.dll,folderprovider.dll,imagingprovider.dll,input.dll,logprovider.dll,mediasetupuimgr.dll,nlsbres.dll,osimageprovider.dll,pnpibs.dll,reagent.dll,rollback.exe,setup.exe,setupcompat.dll,setupcore.dll,setupmgr.dll,setupplatform.exe,setupprep.exe,smiengine.dll,spwizres.dll,upgloader.dll,uxlibres.dll,vhdprovider.dll,w32uires.dll,wdsclient.dll,wdsimage.dll,wimgapi.dll,wimprovider.dll,windlp.dll,winsetup.dll)
+set "EAlang=ja-jp,ko-kr,zh-cn,zh-hk,zh-tw"
+set "bootmui=appraiser,arunres,cmisetup,compatctrl,compatprovider,deployprovider,dism,dismapi,dismcore,dismprov,folderprovider,imagingprovider,input,logprovider,mediasetupuimgr,nlsbres,osimageprovider,pnpibs,reagent,rollback,setup,setupcompat,setupcore,setupmgr,setupplatform,setupprep,smiengine,spwizres,upgloader,uxlibres,vhdprovider,w32uires,wdsclient,wdsimage,wimgapi,wimprovider,windlp,winsetup"
+set "setupmui=%bootmui%,acres,actionqueue,compatappraiserresources,compatresources,compres,migres,setuperror"
+set "_Pkt=31bf3856ad364e35"
+set wpe_man=1
 goto :adk10
 
 :DismVer
@@ -221,33 +224,48 @@ echo ============================================================
 echo Detect language packs details
 echo ============================================================
 echo.
-set count=0
 set _ol=0
 if exist ".\langs\*.cab" for /f "tokens=* delims=" %%i in ('dir /b /on ".\langs\*.cab"') do (
 set /a _ol+=1
-set /a count+=1
-set "LPFILE!count!=%%i"
+set "LPFILE!_ol!=%%i"
 )
 if exist ".\langs\*.esd" for /f "tokens=* delims=" %%i in ('dir /b /on ".\langs\*.esd"') do (
 set /a _ol+=1
-set /a count+=1
-set "LPFILE!count!=%%i"
+set "LPFILE!_ol!=%%i"
 )
 if %_ol% equ 0 goto :E_FILES
 set LANGUAGES=%_ol%
-set count=0
 set _oa=0
-if exist ".\ondemand\x86\*.cab" for /f "tokens=* delims=" %%i in ('dir /b ".\ondemand\x86\*.cab"') do (
-set /a _oa+=1
-set /a count+=1
-set "OAFILE!count!=%%i"
-)
-set count=0
 set _ob=0
+if exist ".\ondemand\x86\*.cab" for /f "tokens=* delims=" %%i in ('dir /b ".\ondemand\x86\*.cab"') do (
+"!_7z!" l ".\ondemand\x86\%%i" *x86*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _oa+=1
+  set "OAFILE!_oa!=x86\%%i"
+  )
+"!_7z!" l ".\ondemand\x86\%%i" *amd64*.mum *wow64*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _ob+=1
+  set "OBFILE!_ob!=x86\%%i"
+  )
+)
 if exist ".\ondemand\x64\*.cab" for /f "tokens=* delims=" %%i in ('dir /b ".\ondemand\x64\*.cab"') do (
-set /a _ob+=1
-set /a count+=1
-set "OBFILE!count!=%%i"
+"!_7z!" l ".\ondemand\x64\%%i" *x86*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _oa+=1
+  set "OAFILE!_oa!=x64\%%i"
+  )
+"!_7z!" l ".\ondemand\x64\%%i" *amd64*.mum *wow64*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _ob+=1
+  set "OBFILE!_ob!=x64\%%i"
+  )
+)
+if exist ".\ondemand\*.cab" for /f "tokens=* delims=" %%i in ('dir /b ".\ondemand\*.cab"') do (
+"!_7z!" l ".\ondemand\%%i" *x86*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _oa+=1
+  set "OAFILE!_oa!=%%i"
+  )
+"!_7z!" l ".\ondemand\%%i" *amd64*.mum *wow64*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _ob+=1
+  set "OBFILE!_ob!=%%i"
+  )
 )
 set foundupdates=0
 if exist ".\Updates\W10UI.cmd" (
@@ -296,10 +314,11 @@ goto :contwork
 
 :setfod
 set "ofc=%2%3"
-"!_7z!" x ".\ondemand\x%1\!%2%3!" -o"!TEMPDIR!\FOD%1\!ofc!" * -r %_Null%
+"!_7z!" x ".\ondemand\!%2%3!" -o"!TEMPDIR!\FOD%1\!ofc!" * -r %_Null%
 if not exist "!TEMPDIR!\FOD%1\!ofc!" (
 echo.
-echo ERROR: cannot extract !%2%3!
+echo ERROR extracting:
+echo ondemand\!%2%3!
 goto :eof
 )
 pushd "!TEMPDIR!\FOD%1\!ofc!"
@@ -377,8 +396,8 @@ if %_build% equ 18363 set _build=18362
 for %%# in (19042 19043 19044 19045) do if %_build% equ %%# set _build=19041
 for %%# in (22622 22623 22624 22631 22635) do if %_build% equ %%# set _build=22621
 if %_build% equ 20349 set _build=20348
-for %%# in (26120 26200 26220 26300 26320) do if %_build% equ %%# set _build=26100
-for %%# in (28020 28120 28200) do if %_build% equ %%# set _build=28000
+for %%# in (26120 26200 26220 26300 26320 26340) do if %_build% equ %%# set _build=26100
+for %%# in (28020 28100 28120 28200 28220) do if %_build% equ %%# set _build=28000
 for /L %%j in (1,1,%LANGUAGES%) do (
 if not !LPBUILD%%j!==%_build% set "ERRFILE=!LPFILE%%j!"&goto :E_VER
 )
@@ -428,6 +447,7 @@ call :chkSrvLP "!LANGUAGE%%j!"
 if %RemoveInboxLP% NEQ 1 if "%DEFAULTLANGUAGE%"=="" (
 for /f "tokens=1" %%i in ('dism\dism.exe /english /get-wiminfo /wimfile:"!DVDDIR!\sources\install.wim" /index:1 ^| find /i "Default"') do set "DEFAULTLANGUAGE=%%i"
 )
+for /f %%# in ('dir /b /ad "!DVDDIR!\sources\*-*" %_Nul6%') do if exist "!DVDDIR!\sources\%%#\*.mui" set "dvdlp=%%#"
 
 if %WINPE% NEQ 1 goto :extract
 set _PEM86=
@@ -463,7 +483,7 @@ call set _PEM%2=!_PEM%2! /PackagePath:!LANGUAGE%1!\lp.cab /PackagePath:!LANGUAGE
 call set _PES%2=!_PES%2! /PackagePath:!LANGUAGE%1!\WinPE-Setup_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-Setup-%_sss%_!LANGUAGE%1!.cab
 call set _PEX%2=!_PEX%2! /PackagePath:!LANGUAGE%1!\WinPE-EnhancedStorage_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-Scripting_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-SecureStartup_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-WDS-Tools_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-WMI_!LANGUAGE%1!.cab
 call set _PER%2=!_PER%2! /PackagePath:!LANGUAGE%1!\WinPE-HTA_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-Rejuv_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-StorageWMI_!LANGUAGE%1!.cab
-for %%G in %EAlang% do if /i !LANGUAGE%1!==%%G (
+for %%G in (%EAlang%) do if /i !LANGUAGE%1!==%%G (
 call set _PEF%2=!_PEF%2! /PackagePath:WinPE-FontSupport-%%G.cab
 )
 goto :eof
@@ -503,18 +523,28 @@ goto :dowork
 
 :setlp
 set "_eal=!EXTRACTDIR!\!LPARCH%1!\!LANGUAGE%1!"
+set "_sal=!_eal!\setup\sources\!LANGUAGE%1!"
 echo !LANGUAGE%1! / %3
-"!_7z!" e ".\langs\!LPFILE%1!" -o"!_eal!" vofflps.rtf -r -aos %_Null%
+"!_7z!" e ".\langs\!LPFILE%1!" -o"!_eal!" vofflps.rtf credits.rtf oobe_help_opt_in_details.rtf bootsect.exe.mui -r -aos %_Null%
 "!_7z!" x ".\langs\!LPFILE%1!" -o"!_eal!" *setup\sources -r %_Null%
 "!_7z!" x ".\langs\!LPFILE%1!" -o"!TEMPDIR!\!LPARCH%1!\!LANGUAGE%1!" * -r %_Null%
-if not exist "!_eal!\setup\sources\!LANGUAGE%1!\*.mui" (
+if not exist "!_sal!\*.mui" if exist "!_eal!\setup\sources\" (
 robocopy "!_eal!\setup\sources" "!EXTRACTDIR!\TEMP\!LANGUAGE%1!" /E /MOVE %_Nul1%
-robocopy "!EXTRACTDIR!\TEMP\!LANGUAGE%1!" "!_eal!\setup\sources\!LANGUAGE%1!" /E /MOVE %_Nul1%
+robocopy "!EXTRACTDIR!\TEMP\!LANGUAGE%1!" "!_sal!" /E /MOVE %_Nul1%
 ) 
+if not exist "!_sal!\*.mui" (
+set wpe_man=0
+"!_7z!" e ".\langs\!LPFILE%1!" -o"!_sal!" reagent.adml -r -aos %_Null%
+for %%G in (%setupmui%) do (
+  "!_7z!" e ".\langs\!LPFILE%1!" -o"!_sal!" %%G.*.mui -r -aos %_Null%
+  if not exist "!_sal!\%%G.*.mui" copy /y "!DVDDIR!\sources\%dvdlp%\%%G.*.mui" "!_sal!\" %_Nul3%
+  )
+)
 call set _PP%2=!_PP%2! /PackagePath:!LANGUAGE%1!\update.mum
 goto :eof
 
 :dowork
+set _fixEP=0
 set _actEP=0
 set _SrvEdt=0
 set _AszEdt=0
@@ -560,11 +590,12 @@ echo ============================================================
 echo Update language settings
 echo ============================================================
 echo.
-if not "%DEFAULTLANGUAGE%"=="" if not exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-*-LanguagePack-Package*~%DEFAULTLANGUAGE%~*.mum" (
+if not "%DEFAULTLANGUAGE%"=="" if not exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-*-LanguagePack-Package*~%DEFAULTLANGUAGE%~*.mum" if not exist "%INSTALLMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-windows-w..dation-languagepack_*_%DEFAULTLANGUAGE%_*.manifest" (
 set "DEFAULTLANGUAGE="
 )
 if "%DEFAULTLANGUAGE%"=="" for /L %%j in (1,1,%LANGUAGES%) do (
 if not defined DEFAULTLANGUAGE if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-*-LanguagePack-Package*~!LANGUAGE%%j!~*.mum" call set "DEFAULTLANGUAGE=!LANGUAGE%%j!"
+if not defined DEFAULTLANGUAGE if exist "%INSTALLMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-windows-w..dation-languagepack_*_!LANGUAGE%%j!_*.manifest" call set "DEFAULTLANGUAGE=!LANGUAGE%%j!"
 )
 !_dism2!:"!TMPDISM!" /Image:"%INSTALLMOUNTDIR%" /Set-AllIntl:%DEFAULTLANGUAGE% /Quiet
 !_dism2!:"!TMPDISM!" /Image:"%INSTALLMOUNTDIR%" /Set-SKUIntlDefaults:%DEFAULTLANGUAGE% /Quiet
@@ -579,8 +610,9 @@ if not defined isomaj for /f "tokens=6,7 delims=_." %%a in ('dir /b /a:-d /od "%
 if not defined isolab (
 if %_build% GEQ 15063 (call :detectLab isolab) else (call :legacyLab isolab)
 )
-if not defined isodate if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Package_for_RollupFix*.mum" (
-for /f %%# in ('dir /b /a:-d /od "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Package_for_RollupFix*.mum"') do copy /y "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\%%#" %SystemRoot%\temp\update.mum %_Nul1%
+if not defined isodate (
+if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Package_for_RollupFix*.mum" for /f %%# in ('dir /b /a:-d /od "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Package_for_RollupFix*.mum"') do copy /y "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\%%#" %SystemRoot%\temp\update.mum %_Nul1%
+if exist "%INSTALLMOUNTDIR%\Windows\Servicing\MumX\Package_for_RollupFix*.mumx*" for /f %%# in ('dir /b /a:-d /os "%INSTALLMOUNTDIR%\Windows\Servicing\MumX\Package_for_RollupFix*.mumx*"') do copy /y "%INSTALLMOUNTDIR%\Windows\Servicing\MumX\%%#" %SystemRoot%\temp\update.mum %_Nul1%
 call :datemum isodate
 )
 if %_actEP% equ 0 if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\microsoft-windows-*enablement-package~*.mum" call :detectEP
@@ -679,7 +711,7 @@ goto :eof
 
 :fontsEA
 set _yes=0
-for %%G in %EAlang% do if /i !LANGUAGE%1!==%%G (
+for %%G in (%EAlang%) do if /i !LANGUAGE%1!==%%G (
 set _yes=1
 )
 if %_yes%==0 goto :eof
@@ -755,6 +787,16 @@ if exist "!EXTRACTDIR!\winre.wim" move /y "!EXTRACTDIR!\winre.wim" "!TEMPDIR!\WR
 goto :eof
 
 :rewim
+if not %WINPE%==1 if not %wpe_man%==1 (
+echo.
+echo ============================================================
+echo Warning
+echo ============================================================
+echo.
+echo WinPE language packs from Windows ADK are required.
+echo boot.wim localization skipped.
+goto :rebuild2
+)
 for /L %%i in (1,1,%BOOTCOUNT%) do set "_i=%%i"&call :doboot
 if defined errMOUNT goto :eof
 goto :rebuild
@@ -767,9 +809,9 @@ echo ============================================================
 !_dism2!:"!TMPDISM!" /Mount-Wim /WimFile:"!DVDDIR!\sources\boot.wim" /Index:%_i% /MountDir:"%BOOTMOUNTDIR%"
 if !errorlevel! neq 0 goto :E_MOUNT
 set _stp=0
-if exist "%BOOTMOUNTDIR%\Windows\Servicing\Packages\WinPE-Setup-Package~*.mum" set _stp=1
+if exist "%BOOTMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-windows-winpe-oc-setup_*.manifest" set _stp=1
 set _rej=0
-if exist "%BOOTMOUNTDIR%\Windows\servicing\Packages\WinPE-Rejuv-Package~*.mum" set _rej=1
+if exist "%BOOTMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-windows-i..dsetup-rejuvenation_*.manifest" set _rej=1
 if %BOOTCOUNT%==1 if not exist "%BOOTMOUNTDIR%\sources\setup.exe" set SLIM=0
 if not %WINPE%==1 (
 call :WIMman%_i%
@@ -851,6 +893,8 @@ echo ============================================================
 if %_all% equ 1 !_dism2!:"!TMPDISM!" /Export-Image /SourceImageFile:"!DVDDIR!\sources\boot.wim" /All /DestinationImageFile:"!DVDDIR!\boot.wim"
 if %_all% equ 0 for /L %%i in (1,1,%BOOTCOUNT%) do !_dism2!:"!TMPDISM!" /Export-Image /SourceImageFile:"!DVDDIR!\sources\boot.wim" /SourceIndex:%%i /DestinationImageFile:"!DVDDIR!\boot.wim"
 if exist "!DVDDIR!\boot.wim" move /y "!DVDDIR!\boot.wim" "!DVDDIR!\sources" %_Nul1%
+
+:rebuild2
 echo.
 echo ============================================================
 echo Rebuild install.wim
@@ -886,14 +930,14 @@ call :ISOmui %%j
 )
 
 :dvdslm
+copy /y "!DVDDIR!\sources\setuphost.exe" %SystemRoot%\temp\ %_Nul3%
+copy /y "!DVDDIR!\sources\setupprep.exe" %SystemRoot%\temp\ %_Nul3%
 if %SLIM% NEQ 1 goto :fulldvd
 echo.
 echo ============================================================
 echo Cleanup ISO payload
 echo ============================================================
 echo.
-copy /y "!DVDDIR!\sources\setuphost.exe" %SystemRoot%\temp\ %_Nul3%
-copy /y "!DVDDIR!\sources\setupprep.exe" %SystemRoot%\temp\ %_Nul3%
 del /f /q /s "!DVDDIR!\ch*_boot.ttf" %_Nul3%
 del /f /q /s "!DVDDIR!\jpn_boot.ttf" %_Nul3%
 del /f /q /s "!DVDDIR!\kor_boot.ttf" %_Nul3%
@@ -944,13 +988,17 @@ echo.
 echo ============================================================
 echo Create ISO file
 echo ============================================================
-if exist "efi\microsoft\boot\efisys.bin" (
-"!WORKDIR!\dism\cdimage.exe" -bootdata:2#p0,e,b".\boot\etfsboot.com"#pEF,e,b".\efi\microsoft\boot\efisys.bin" -o -m -u2 -udfver102 -l"%DVDLABEL%" . "%DVDISO%"
-call set errcode=!errorlevel!
+set _ff="!WORKDIR!\dism\cdimage.exe"
+if /i %xOS%==amd64 set _ff="!WORKDIR!\dism\dism64\cdimage.exe"
+set uefi=0
+if not exist "boot\etfsboot.com" set uefi=1
+if %uefi% equ 0 (
+set "_b_=2#p0,e,b".\boot\etfsboot.com"#pEF,e,b".\efi\microsoft\boot\efisys.bin""
 ) else (
-"!WORKDIR!\dism\cdimage.exe" -b".\boot\etfsboot.com" -o -m -u2 -udfver102 -l"%DVDLABEL%" . "%DVDISO%"
-call set errcode=!errorlevel!
+set "_b_=1#pEF,e,b".\efi\microsoft\boot\efisys.bin""
 )
+!_ff! -bootdata:%_b_% -o -m -u2 -udfver102 -l"%DVDLABEL%" . "%DVDISO%"
+call set errcode=!errorlevel!
 if not exist "%DVDISO%" set errcode=1
 if %errcode% equ 0 (
 move /y "%DVDISO%" "!WORKDIR!\" %_Nul3%
@@ -1004,9 +1052,9 @@ goto :eof
 :DATEISO
 if %_pwsh% equ 0 goto :eof
 set _svr1=0&set _svr2=0&set _svr3=0&set _svr4=0
-set "_fvr1=%SystemRoot%\temp\UpdateAgent.dll"
-set "_fvr2=%SystemRoot%\temp\setuphost.exe"
-set "_fvr3=%SystemRoot%\temp\setupprep.exe"
+set "_fvr1=%SystemRoot%\temp\setuphost.exe"
+set "_fvr2=%SystemRoot%\temp\setupprep.exe"
+set "_fvr3=%SystemRoot%\temp\UpdateAgent.dll"
 set "_fvr4=%SystemRoot%\temp\Facilitator.dll"
 set "cfvr1=!_fvr1:\=\\!"
 set "cfvr2=!_fvr2:\=\\!"
@@ -1024,70 +1072,96 @@ if exist "!_fvr2!" for /f "tokens=4 delims=." %%a in ('%_psc% "([WMI]'CIM_DataFi
 if exist "!_fvr3!" for /f "tokens=4 delims=." %%a in ('%_psc% "([WMI]'CIM_DataFile.Name=''!cfvr3!''').Version"') do set /a "_svr3=%%a"
 if exist "!_fvr4!" for /f "tokens=4 delims=." %%a in ('%_psc% "([WMI]'CIM_DataFile.Name=''!cfvr4!''').Version"') do set /a "_svr4=%%a"
 )
-if %isomin% neq %_svr1% if %isomin% neq %_svr2% if %isomin% neq %_svr3% if %isomin% neq %_svr4% goto :eof
-if %isomin% equ %_svr1% set "_chk=!_fvr1!"
-if %isomin% equ %_svr2% set "_chk=!_fvr2!"
-if %isomin% equ %_svr3% set "_chk=!_fvr3!"
-if %isomin% equ %_svr4% set "_chk=!_fvr4!"
-if exist "!_chk!" for /f "tokens=6 delims=.) " %%# in ('%_psc% "(gi '!_chk!').VersionInfo.FileVersion" %_Nul6%') do set "_ddd=%%#"
-if defined _ddd (
-if /i not "%_ddd%"=="winpbld" set "isodate=%_ddd%"
-)
+:: if %isomin% neq %_svr1% if %isomin% neq %_svr2% if %isomin% neq %_svr3% if %isomin% neq %_svr4% goto :eof
+if %isomin% equ %_svr1% set "_chk=!_fvr1!"&goto :prephostsetup
+if %isomin% equ %_svr2% set "_chk=!_fvr2!"&goto :prephostsetup
+if %isomin% equ %_svr3% set "_chk=!_fvr3!"&goto :prephostsetup
+if %isomin% equ %_svr4% set "_chk=!_fvr4!"&goto :prephostsetup
+goto :eof
+:prephostsetup
+for /f "tokens=6 delims=.) " %%# in ('%_psc% "(gi '!_chk!').VersionInfo.FileVersion" %_Nul6%') do set "_ddd=%%#"
 del /f /q "!_fvr1!" "!_fvr2!" "!_fvr3!" "!_fvr4!" %_Nul3%
+if not defined _ddd goto :eof
+if /i "%_ddd%"=="winpbld" goto :eof
+if /i "%_ddd%"=="160101" goto :eof
+echo %_ddd% | findstr /i "BldB" %_Nul1% && goto :eof
+set "isodate=%_ddd%"
 goto :eof
 
 :detectEP
 set uupmaj=
-set _fixEP=0
 set _actEP=1
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-1909Enablement-Package~*.mum" set "_fixEP=18363"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-20H2Enablement-Package~*.mum" set "_fixEP=19042"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-21H1Enablement-Package~*.mum" set "_fixEP=19043"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-21H2Enablement-Package~*.mum" set "_fixEP=19044"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-22H2Enablement-Package~*.mum" set "_fixEP=19045"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-ASOSFe22H2Enablement-Package~*.mum" set "_fixEP=20349"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-SV2Moment*Enablement-Package~*.mum" for /f "tokens=3 delims=-" %%a in ('dir /b /a:-d /od "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-SV2Moment*Enablement-Package~*.mum"') do (
-  for /f "tokens=3 delims=eEtT" %%i in ('echo %%a') do (
-    set /a _fixEP=%_build%+%%i
-  )
+if %_fixEP% equ 0 (
+call :EKB1 "%INSTALLMOUNTDIR%\Windows\Servicing\Packages" _actEP 1
+call :EKB2 "%INSTALLMOUNTDIR%\Windows\Servicing\Packages"
 )
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-SV2Moment4Enablement-Package~*.mum" set "_fixEP=22631"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-23H2Enablement-Package~*.mum" set "_fixEP=22631"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-SV2BetaEnablement-Package~*.mum" set "_fixEP=22635"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-Ge-Client-Server-Beta-Version-Enablement-Package~*.mum" set "_fixEP=26120"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-Ge-Client-Server-26200-Version-Enablement-Package~*.mum" set "_fixEP=26200"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-Ge-Client-Server-26220-Version-Enablement-Package~*.mum" set "_fixEP=26220"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-Ge-Client-Server-26300-Version-Enablement-Package~*.mum" set "_fixEP=26300"
-if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-Ge-Client-Server-26320-Version-Enablement-Package~*.mum" set "_fixEP=26320"
-if exist "%INSTALLMOUNTDIR%\Microsoft-Windows-Client-Br-28020-Version-Enablement-Package~*.mum" set "_fixEP=28020"
-if exist "%INSTALLMOUNTDIR%\Microsoft-Windows-Client-Br-28100-Version-Enablement-Package~*.mum" set "_fixEP=28100"
-if exist "%INSTALLMOUNTDIR%\Microsoft-Windows-Client-Br-28120-Version-Enablement-Package~*.mum" set "_fixEP=28120"
-set "wnt=31bf3856ad364e35_10"
-if exist "%INSTALLMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-updatetargeting-*os_31bf3856ad364e35_11.*.manifest" set "wnt=31bf3856ad364e35_11"
-if exist "%INSTALLMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-updatetargeting-*os_31bf3856ad364e35_12.*.manifest" set "wnt=31bf3856ad364e35_12"
+set "wnt=%_Pkt%_10"
+if exist "%INSTALLMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-updatetargeting-*os_%_Pkt%_11.*.manifest" set "wnt=%_Pkt%_11"
+if exist "%INSTALLMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-updatetargeting-*os_%_Pkt%_12.*.manifest" set "wnt=%_Pkt%_12"
 if exist "%INSTALLMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-updatetargeting-*os_%wnt%.%_fixEP%*.manifest" (
 for /f "tokens=5-7 delims=_." %%I in ('dir /b /a:-d /od "%INSTALLMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-updatetargeting-*os_%wnt%.%_fixEP%*.manifest"') do (set uupver=%%I.%%K&set uupmaj=%%I&set uupmin=%%K)
 if %_fixEP% equ 0 for /f "tokens=5-7 delims=_." %%I in ('dir /b /a:-d /od "%INSTALLMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-updatetargeting-*os_%wnt%.%_fixEP%*.manifest"') do (set uupver=%%J.%%K&set uupmaj=%%J&set uupmin=%%K)
 )
 if not defined uupmaj goto :eof
 if not defined uuplab (if defined isolab (set "uuplab=%isolab%") else (call :detectLab uuplab))
-if %uupmaj%==18363 if /i "%uuplab:~0,4%"=="19h1" set uuplab=19h2%uuplab:~4%
-if %uupmaj%==19041 if /i "%uuplab:~0,2%"=="vb" set uuplab=20h1%uuplab:~2%
-if %uupmaj%==19042 if /i "%uuplab:~0,2%"=="vb" set uuplab=20h2%uuplab:~2%
-if %uupmaj%==19043 if /i "%uuplab:~0,2%"=="vb" set uuplab=21h1%uuplab:~2%
-if %uupmaj%==19044 if /i "%uuplab:~0,2%"=="vb" set uuplab=21h2%uuplab:~2%
-if %uupmaj%==19045 if /i "%uuplab:~0,2%"=="vb" set uuplab=22h2%uuplab:~2%
-if %uupmaj%==20349 if /i "%uuplab:~0,2%"=="fe" set uuplab=22h2%uuplab:~2%
-if %uupmaj%==22631 if /i "%uuplab:~0,2%"=="ni" (echo %uuplab% | find /i "beta" %_Nul1% || set uuplab=23h2_ni%uuplab:~2%)
-if %uupmaj%==26200 if /i "%uuplab:~0,2%"=="ge" (echo %uuplab% | findstr /i /r "beta prerelease" %_Nul1% || set uuplab=25h2_ge%uuplab:~2%)
+call :fixLab %uupmaj% %uuplab% uuplab
+goto :eof
+
+:EKB1
+if not exist "%~1\microsoft-windows-*enablement-package~*.mum" goto :eof
+set "%2=%3"
+if exist "%~1\Microsoft-Windows-1909Enablement-Package~*.mum" set "_fixEP=18363"
+if exist "%~1\Microsoft-Windows-20H2Enablement-Package~*.mum" set "_fixEP=19042"
+if exist "%~1\Microsoft-Windows-21H1Enablement-Package~*.mum" set "_fixEP=19043"
+if exist "%~1\Microsoft-Windows-21H2Enablement-Package~*.mum" set "_fixEP=19044"
+if exist "%~1\Microsoft-Windows-22H2Enablement-Package~*.mum" set "_fixEP=19045"
+if exist "%~1\Microsoft-Windows-ASOSFe22H2Enablement-Package~*.mum" set "_fixEP=20349"
+if exist "%~1\Microsoft-Windows-SV2Moment*Enablement-Package~*.mum" for /f "tokens=3 delims=-" %%a in ('dir /b /a:-d /od "%~1\Microsoft-Windows-SV2Moment*Enablement-Package~*.mum"') do (
+  for /f "tokens=3 delims=eEtT" %%i in ('echo %%a') do (
+    set /a _fixEP=%_build%+%%i
+  )
+)
+goto :eof
+
+:EKB2
+if not exist "%~1\microsoft-windows-*enablement-package~*.mum" goto :eof
+if exist "%~1\Microsoft-Windows-SV2Moment4Enablement-Package~*.mum" set "_fixSV=22631"&set "_fixEP=22631"
+if exist "%~1\Microsoft-Windows-23H2Enablement-Package~*.mum" set "_fixSV=22631"&set "_fixEP=22631"
+if exist "%~1\Microsoft-Windows-SV2BetaEnablement-Package~*.mum" set "_fixSV=22635"&set "_fixEP=22635"
+if exist "%~1\Microsoft-Windows-Ge-Client-Server-Beta-Version-Enablement-Package~*.mum" set "_fixSV=26120"&set "_fixEP=26120"
+if exist "%~1\Microsoft-Windows-Ge-Client-Server-26200-Version-Enablement-Package~*.mum" set "_fixSV=26200"&set "_fixEP=26200"
+if exist "%~1\Microsoft-Windows-Ge-Client-Server-26220-Version-Enablement-Package~*.mum" set "_fixSV=26220"&set "_fixEP=26220"
+if exist "%~1\Microsoft-Windows-Ge-Client-Server-26300-Version-Enablement-Package~*.mum" set "_fixSV=26300"&set "_fixEP=26300"
+if exist "%~1\Microsoft-Windows-Ge-Client-Server-26320-Version-Enablement-Package~*.mum" set "_fixSV=26320"&set "_fixEP=26320"
+if exist "%~1\Microsoft-Windows-Ge-Client-Server-26340-Version-Enablement-Package~*.mum" set "_fixSV=26340"&set "_fixEP=26340"
+if exist "%~1\Microsoft-Windows-Client-Br-28020-Version-Enablement-Package~*.mum" set "_fixSV=28020"&set "_fixEP=28020"
+if exist "%~1\Microsoft-Windows-Client-Br-28100-Version-Enablement-Package~*.mum" set "_fixSV=28100"&set "_fixEP=28100"
+if exist "%~1\Microsoft-Windows-Client-Br-28120-Version-Enablement-Package~*.mum" set "_fixSV=28120"&set "_fixEP=28120"
+if exist "%~1\Microsoft-Windows-Client-Br-28200-Version-Enablement-Package~*.mum" set "_fixSV=28120"&set "_fixEP=28200"
+if exist "%~1\Microsoft-Windows-Client-Br-28220-Version-Enablement-Package~*.mum" set "_fixSV=28220"&set "_fixEP=28220"
+goto :eof
+
+:fixLab
+set "_tl=%2"
+if %1==18363 if /i "%_tl:~0,4%"=="19h1" set _tl=19h2%_tl:~4%
+if %1==19041 if /i "%_tl:~0,2%"=="vb" set _tl=20h1%_tl:~2%
+if %1==19042 if /i "%_tl:~0,2%"=="vb" set _tl=20h2%_tl:~2%
+if %1==19043 if /i "%_tl:~0,2%"=="vb" set _tl=21h1%_tl:~2%
+if %1==19044 if /i "%_tl:~0,2%"=="vb" set _tl=21h2%_tl:~2%
+if %1==19045 if /i "%_tl:~0,2%"=="vb" set _tl=22h2%_tl:~2%
+if %1==20349 if /i "%_tl:~0,2%"=="fe" set _tl=22h2%_tl:~2%
+if %1==22631 if /i "%_tl:~0,2%"=="ni" (echo %_tl% | find /i "beta" %_Nul1% || set _tl=23h2_ni%_tl:~2%)
+if %1==26200 if /i "%_tl:~0,2%"=="ge" (echo %_tl% | findstr /i /r "beta prerelease" %_Nul1% || set _tl=25h2_ge%_tl:~2%)
+if %1==26300 if /i "%_tl:~0,2%"=="ge" (echo %_tl% | findstr /i /r "beta prerelease" %_Nul1% || set _tl=26h2_ge%_tl:~2%)
+set "%3=%_tl%"
 goto :eof
 
 :detectLab
 set "_tikey=HKLM\uiSOFTWARE\Microsoft\Windows NT\CurrentVersion\Update\TargetingInfo\Installed"
 reg.exe load HKLM\uiSOFTWARE "%INSTALLMOUNTDIR%\Windows\system32\config\SOFTWARE" %_Nul1%
-for /f "tokens=* delims=" %%# in ('reg.exe query "%_tikey%" ^| findstr /i /r "Client\.OS Server\.OS"') do set "_oskey=%%#"
+for /f "tokens=* delims=" %%# in ('reg.exe query "%_tikey%" ^| findstr /i /r "Client\.OS Server\.OS WNC\.OS WCOSDevice"') do set "_oskey=%%#"
 for /f "skip=2 tokens=2*" %%A in ('reg.exe query "%_oskey%" /v Branch') do set "%1=%%B"
-reg.exe save HKLM\uiSOFTWARE "%INSTALLMOUNTDIR%\Windows\System32\Config\SOFTWARE2" %_Nul1%
+reg.exe save HKLM\uiSOFTWARE "%INSTALLMOUNTDIR%\Windows\System32\Config\SOFTWARE2" /y %_Nul1%
 reg.exe unload HKLM\uiSOFTWARE %_Nul1%
 move /y "%INSTALLMOUNTDIR%\Windows\System32\Config\SOFTWARE2" "%INSTALLMOUNTDIR%\Windows\System32\Config\SOFTWARE" %_Nul1%
 goto :eof
@@ -1101,11 +1175,14 @@ set "mumfile=%SystemRoot%\temp\update.mum"
 set "chkfile=!mumfile:\=\\!"
 if %_cwmi% equ 1 for /f "tokens=2 delims==" %%# in ('wmic datafile where "name='!chkfile!'" get LastModified /value') do set "mumdate=%%#"
 if %_cwmi% equ 0 for /f %%# in ('%_psc% "([WMI]'CIM_DataFile.Name=''!chkfile!''').LastModified"') do set "mumdate=%%#"
-del /f /q %SystemRoot%\temp\*.mum
+del /f /q %SystemRoot%\temp\*.mum*
 set "%1=!mumdate:~2,2!!mumdate:~4,2!!mumdate:~6,2!-!mumdate:~8,4!"
 goto :eof
 
 :boots
+if not %wimbit%==96 for /L %%j in (1,1,%LANGUAGES%) do (
+  xcopy "%BOOTMOUNTDIR%\sources\!LANGUAGE%%j!\*.mui" "!EXTRACTDIR!\!LPARCH%%j!\!LANGUAGE%%j!\" /chryi %_Nul3%
+)
 if %_stp% EQU 1 xcopy /CRUY "%BOOTMOUNTDIR%\sources" "!DVDDIR!\sources\" %_Nul3%
 del /f /q "!DVDDIR!\sources\background.bmp" %_Nul3%
 del /f /q "!DVDDIR!\sources\xmllite.dll" %_Nul3%
@@ -1155,8 +1232,10 @@ del /f /q "%~1\Windows\inf\*.log" %_Nul3%
 )
 for /f "tokens=* delims=" %%# in ('dir /b /ad "%~1\Windows\CbsTemp\" %_Nul6%') do rmdir /s /q "%~1\Windows\CbsTemp\%%#\" %_Nul3%
 del /s /f /q "%~1\Windows\CbsTemp\*" %_Nul3%
+if not exist "%~1\Windows\EnterpriseG*.xml" (
 for /f "tokens=* delims=" %%# in ('dir /b /ad "%~1\Windows\Temp\" %_Nul6%') do rmdir /s /q "%~1\Windows\Temp\%%#\" %_Nul3%
 del /s /f /q "%~1\Windows\Temp\*" %_Nul3%
+)
 if exist "%~1\Windows\WinSxS\pending.xml" goto :eof
 for /f "tokens=* delims=" %%# in ('dir /b /ad "%~1\Windows\WinSxS\Temp\InFlight\" %_Nul6%') do (
 takeown /f "%~1\Windows\WinSxS\Temp\InFlight\%%#" /A %_Null%
@@ -1174,9 +1253,6 @@ goto :eof
 set "_eal=!EXTRACTDIR!\!LPARCH%1!\!LANGUAGE%1!"
 set "_dsl=!DVDDIR!\sources\!LANGUAGE%1!"
 set "_ssl=setup\sources\!LANGUAGE%1!"
-"!_7z!" e ".\langs\!LPFILE%1!" -o"!_eal!" bootsect.exe.mui -r -aos %_Null%
-"!_7z!" e ".\langs\!LPFILE%1!" -o"!_eal!" credits.rtf -r -aos %_Null%
-"!_7z!" e ".\langs\!LPFILE%1!" -o"!_eal!" oobe_help_opt_in_details.rtf -r -aos %_Null%
 if exist "!_eal!\bootsect.exe.mui" (xcopy "!_eal!\bootsect.exe.mui" "!DVDDIR!\boot\!LANGUAGE%1!\" /chryi %_Nul3%)
 xcopy "!_eal!\!_ssl!\*" "!_dsl!\" /cheryi %_Nul3%
 if exist "!_eal!\!_ssl!\cli\*.mui" xcopy "!_eal!\!_ssl!\cli\*.mui" "!_dsl!\" /chryi %_Nul3%
@@ -1230,8 +1306,8 @@ for /L %%j in (1,1,%LANGUAGES%) do (
     if not exist "%BOOTMOUNTDIR%\sources\!LANGUAGE%%j!\" mkdir "%BOOTMOUNTDIR%\sources\!LANGUAGE%%j!"
     copy /y "!EXTRACTDIR!\!LPARCH%%j!\!LANGUAGE%%j!\vofflps.rtf" "%BOOTMOUNTDIR%\sources\!LANGUAGE%%j!" %_Nul3%
     copy /y "!EXTRACTDIR!\!LPARCH%%j!\!LANGUAGE%%j!\setup\sources\!LANGUAGE%%j!\reagent.adml" "%BOOTMOUNTDIR%\sources\!LANGUAGE%%j!" %_Nul3%
-    for %%G in %bootmui% do (
-    copy /y "!EXTRACTDIR!\!LPARCH%%j!\!LANGUAGE%%j!\setup\sources\!LANGUAGE%%j!\%%G.mui" "%BOOTMOUNTDIR%\sources\!LANGUAGE%%j!" %_Nul3%
+    for %%G in (%bootmui%) do (
+    copy /y "!EXTRACTDIR!\!LPARCH%%j!\!LANGUAGE%%j!\setup\sources\!LANGUAGE%%j!\%%G.*.mui" "%BOOTMOUNTDIR%\sources\!LANGUAGE%%j!" %_Nul3%
     )
     attrib -A -S -H -I "%BOOTMOUNTDIR%\sources\!LANGUAGE%%j!" /S /D %_Nul1%
     if not %WINPE%==1 call :EAfonts %%j
@@ -1252,7 +1328,7 @@ goto :eof
 
 :EAfonts
 set _yes=0
-for %%G in %EAlang% do if /i !LANGUAGE%1!==%%G (
+for %%G in (%EAlang%) do if /i !LANGUAGE%1!==%%G (
 set _yes=1
 )
 if %_yes%==0 goto :eof

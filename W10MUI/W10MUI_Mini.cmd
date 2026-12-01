@@ -1,5 +1,5 @@
 @setlocal DisableDelayedExpansion
-@set uiv=v25.2
+@set uiv=v26.0
 @echo off
 
 set WIMPATH=
@@ -105,7 +105,8 @@ set "MOUNTDIR=%MOUNTDIR:"=%"
 if "%MOUNTDIR:~-1%"=="\" set "MOUNTDIR=%MOUNTDIR:~0,-1%"
 set "INSTALLMOUNTDIR=%MOUNTDIR%\install"
 set "WINREMOUNTDIR=%MOUNTDIR%\winre"
-set EAlang=(ja-jp,ko-kr,zh-cn,zh-hk,zh-tw)
+set "EAlang=ja-jp,ko-kr,zh-cn,zh-hk,zh-tw"
+set "_Pkt=31bf3856ad364e35"
 goto :adk10
 
 :DismVer
@@ -212,33 +213,48 @@ echo ============================================================
 echo Detect language packs details
 echo ============================================================
 echo.
-set count=0
 set _ol=0
 if exist ".\langs\*.cab" for /f "tokens=* delims=" %%i in ('dir /b /on ".\langs\*.cab"') do (
 set /a _ol+=1
-set /a count+=1
-set "LPFILE!count!=%%i"
+set "LPFILE!_ol!=%%i"
 )
 if exist ".\langs\*.esd" for /f "tokens=* delims=" %%i in ('dir /b /on ".\langs\*.esd"') do (
 set /a _ol+=1
-set /a count+=1
-set "LPFILE!count!=%%i"
+set "LPFILE!_ol!=%%i"
 )
 if %_ol% equ 0 goto :E_FILES
 set LANGUAGES=%_ol%
-set count=0
 set _oa=0
-if exist ".\ondemand\x86\*.cab" for /f "tokens=* delims=" %%i in ('dir /b ".\ondemand\x86\*.cab"') do (
-set /a _oa+=1
-set /a count+=1
-set "OAFILE!count!=%%i"
-)
-set count=0
 set _ob=0
+if exist ".\ondemand\x86\*.cab" for /f "tokens=* delims=" %%i in ('dir /b ".\ondemand\x86\*.cab"') do (
+"!_7z!" l ".\ondemand\x86\%%i" *x86*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _oa+=1
+  set "OAFILE!_oa!=x86\%%i"
+  )
+"!_7z!" l ".\ondemand\x86\%%i" *amd64*.mum *wow64*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _ob+=1
+  set "OBFILE!_ob!=x86\%%i"
+  )
+)
 if exist ".\ondemand\x64\*.cab" for /f "tokens=* delims=" %%i in ('dir /b ".\ondemand\x64\*.cab"') do (
-set /a _ob+=1
-set /a count+=1
-set "OBFILE!count!=%%i"
+"!_7z!" l ".\ondemand\x64\%%i" *x86*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _oa+=1
+  set "OAFILE!_oa!=x64\%%i"
+  )
+"!_7z!" l ".\ondemand\x64\%%i" *amd64*.mum *wow64*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _ob+=1
+  set "OBFILE!_ob!=x64\%%i"
+  )
+)
+if exist ".\ondemand\*.cab" for /f "tokens=* delims=" %%i in ('dir /b ".\ondemand\*.cab"') do (
+"!_7z!" l ".\ondemand\%%i" *x86*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _oa+=1
+  set "OAFILE!_oa!=%%i"
+  )
+"!_7z!" l ".\ondemand\%%i" *amd64*.mum *wow64*.mum %_Nul2% | findstr \.mum %_Null% && (
+  set /a _ob+=1
+  set "OBFILE!_ob!=%%i"
+  )
 )
 set foundupdates=0
 if exist ".\Updates\W10UI.cmd" (
@@ -287,10 +303,11 @@ goto :contwork
 
 :setfod
 set "ofc=%2%3"
-"!_7z!" x ".\ondemand\x%1\!%2%3!" -o"!TEMPDIR!\FOD%1\!ofc!" * -r %_Null%
+"!_7z!" x ".\ondemand\!%2%3!" -o"!TEMPDIR!\FOD%1\!ofc!" * -r %_Null%
 if not exist "!TEMPDIR!\FOD%1\!ofc!" (
 echo.
-echo ERROR: cannot extract !%2%3!
+echo ERROR extracting:
+echo ondemand\!%2%3!
 goto :eof
 )
 pushd "!TEMPDIR!\FOD%1\!ofc!"
@@ -352,8 +369,8 @@ if %_build% equ 18363 set _build=18362
 for %%# in (19042 19043 19044 19045) do if %_build% equ %%# set _build=19041
 for %%# in (22622 22623 22624 22631 22635) do if %_build% equ %%# set _build=22621
 if %_build% equ 20349 set _build=20348
-for %%# in (26120 26200 26220 26300 26320) do if %_build% equ %%# set _build=26100
-for %%# in (28020 28120 28200) do if %_build% equ %%# set _build=28000
+for %%# in (26120 26200 26220 26300 26320 26340) do if %_build% equ %%# set _build=26100
+for %%# in (28020 28100 28120 28200 28220) do if %_build% equ %%# set _build=28000
 for /L %%j in (1,1,%LANGUAGES%) do (
 if not !LPBUILD%%j!==%_build% set "ERRFILE=!LPFILE%%j!"&goto :E_VER
 )
@@ -434,7 +451,7 @@ call set _PEM%2=!_PEM%2! /PackagePath:!LANGUAGE%1!\lp.cab /PackagePath:!LANGUAGE
 call set _PES%2=!_PES%2! /PackagePath:!LANGUAGE%1!\WinPE-Setup_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-Setup-%_sss%_!LANGUAGE%1!.cab
 call set _PEX%2=!_PEX%2! /PackagePath:!LANGUAGE%1!\WinPE-EnhancedStorage_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-Scripting_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-SecureStartup_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-WDS-Tools_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-WMI_!LANGUAGE%1!.cab
 call set _PER%2=!_PER%2! /PackagePath:!LANGUAGE%1!\WinPE-HTA_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-Rejuv_!LANGUAGE%1!.cab /PackagePath:!LANGUAGE%1!\WinPE-StorageWMI_!LANGUAGE%1!.cab
-for %%G in %EAlang% do if /i !LANGUAGE%1!==%%G (
+for %%G in (%EAlang%) do if /i !LANGUAGE%1!==%%G (
 call set _PEF%2=!_PEF%2! /PackagePath:WinPE-FontSupport-%%G.cab
 )
 goto :eof
@@ -498,8 +515,8 @@ echo.
 echo ============================================================
 echo Add LPs to install.wim - index %_i%/%imgcount%
 echo ============================================================
-if %RemoveInboxLP% EQU 1 if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-Server-LanguagePack-Package~31bf3856ad364e35~amd64~en-US~10.0.26100.1.mum" (
-!_dism2!:"!TMPDISM!" /Image:"%INSTALLMOUNTDIR%" /LogPath:"%_dLog%\MUIEnUsRemove.log" /Remove-Package /PackageName:Microsoft-Windows-Server-LanguagePack-Package~31bf3856ad364e35~amd64~en-US~10.0.26100.1
+if %RemoveInboxLP% EQU 1 if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-Server-LanguagePack-Package~%_Pkt%~amd64~en-US~10.0.26100.1.mum" (
+!_dism2!:"!TMPDISM!" /Image:"%INSTALLMOUNTDIR%" /LogPath:"%_dLog%\MUIEnUsRemove.log" /Remove-Package /PackageName:Microsoft-Windows-Server-LanguagePack-Package~%_Pkt%~amd64~en-US~10.0.26100.1
 !_dism2!:"!TMPDISM!" /Image:"%INSTALLMOUNTDIR%" /LogPath:"%_dLog%\MUIEnUsClean.log" /Cleanup-Image /StartComponentCleanup /ResetBase
 )
 pushd "!TEMPDIR!\!WIMARCH%_i%!"
@@ -517,11 +534,12 @@ echo ============================================================
 echo Update language settings
 echo ============================================================
 echo.
-if not "%DEFAULTLANGUAGE%"=="" if not exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-*-LanguagePack-Package*~%DEFAULTLANGUAGE%~*.mum" (
+if not "%DEFAULTLANGUAGE%"=="" if not exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-*-LanguagePack-Package*~%DEFAULTLANGUAGE%~*.mum" if not exist "%INSTALLMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-windows-w..dation-languagepack_*_%DEFAULTLANGUAGE%_*.manifest" (
 set "DEFAULTLANGUAGE="
 )
 if "%DEFAULTLANGUAGE%"=="" for /L %%j in (1,1,%LANGUAGES%) do (
 if not defined DEFAULTLANGUAGE if exist "%INSTALLMOUNTDIR%\Windows\Servicing\Packages\Microsoft-Windows-*-LanguagePack-Package*~!LANGUAGE%%j!~*.mum" call set "DEFAULTLANGUAGE=!LANGUAGE%%j!"
+if not defined DEFAULTLANGUAGE if exist "%INSTALLMOUNTDIR%\Windows\WinSxS\Manifests\*_microsoft-windows-w..dation-languagepack_*_!LANGUAGE%%j!_*.manifest" call set "DEFAULTLANGUAGE=!LANGUAGE%%j!"
 )
 !_dism2!:"!TMPDISM!" /Image:"%INSTALLMOUNTDIR%" /Set-AllIntl:%DEFAULTLANGUAGE% /Quiet
 !_dism2!:"!TMPDISM!" /Image:"%INSTALLMOUNTDIR%" /Set-SKUIntlDefaults:%DEFAULTLANGUAGE% /Quiet
@@ -733,8 +751,10 @@ del /f /q "%~1\Windows\inf\*.log" %_Nul3%
 )
 for /f "tokens=* delims=" %%# in ('dir /b /ad "%~1\Windows\CbsTemp\" %_Nul6%') do rmdir /s /q "%~1\Windows\CbsTemp\%%#\" %_Nul3%
 del /s /f /q "%~1\Windows\CbsTemp\*" %_Nul3%
+if not exist "%~1\Windows\EnterpriseG*.xml" (
 for /f "tokens=* delims=" %%# in ('dir /b /ad "%~1\Windows\Temp\" %_Nul6%') do rmdir /s /q "%~1\Windows\Temp\%%#\" %_Nul3%
 del /s /f /q "%~1\Windows\Temp\*" %_Nul3%
+)
 if exist "%~1\Windows\WinSxS\pending.xml" goto :eof
 for /f "tokens=* delims=" %%# in ('dir /b /ad "%~1\Windows\WinSxS\Temp\InFlight\" %_Nul6%') do (
 takeown /f "%~1\Windows\WinSxS\Temp\InFlight\%%#" /A %_Null%

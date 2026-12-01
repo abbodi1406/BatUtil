@@ -17,7 +17,8 @@ ______________________________
 
 * Step 2
 	> Place language packs (cab/esd) files in "Langs" folder.  
-	> Place ondemand packs (cab) files in "OnDemand\x86" or "OnDemand\x64" folder (based on architecture).
+	> Place ondemand packs (cab) files in "OnDemand\x86" or "OnDemand\x64" folder (based on architecture).  
+you can also place ondemand files in "OnDemand" folder directly
 
 * Step 3
 	> Place updates (msu/cab) files in "Updates" folder (you can add both architecture files together).  

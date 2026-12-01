@@ -27,6 +27,8 @@ ______________________________
 
 ## Notes:
 
+* For Windows 11 version 26H1 (build 28000) and later, Windows ADK WinPE addon is mandatory for boot.wim localization
+
 * Some of Windows Server 2025 language packs cannot coexist with en-US langpack:  
 ```
 ar-SA, bg-BG, da-DK, el-GR, en-GB, et-EE, fi-FI, he-IL, hr-HR, lt-LT, lv-LV, nb-NO, ro-RO, sk-SK, sl-SI, sr-LATN-RS, th-TH, uk-UA
@@ -89,8 +91,8 @@ Windows ADK (Deployment Tools & Preinstallation Environment).
 
 - Build 28000 - Windows 11 version 26H1:
 ```
-https://download.microsoft.com/download/615540bc-be0b-433a-b91b-1f2b0642bb24/adk/adksetup.exe
-https://download.microsoft.com/download/2472e9a0-7c74-4ffd-a3e4-27ed1fa30d30/adkwinpeaddons/adkwinpesetup.exe
+https://download.microsoft.com/download/0dfa675f-bff6-4c31-bad9-86bc5b7db5ed/adk/adksetup.exe
+https://download.microsoft.com/download/74e1ba00-69cb-4bdd-a382-eb96ece4a589/adkwinpeaddons/adkwinpesetup.exe
 
 full ISO  
 http://software-static.download.prss.microsoft.com/dbazure/998969d5-f34g-4e03-ac9d-1f9786c66749/28000.1.251103-1709.br_release_amd64fre_ADK.iso
@@ -206,7 +208,8 @@ ______________________________
 
 * Step 2
 	> Place language packs (cab/esd) files in "Langs" folder.  
-	> Place ondemand packs (cab) files in "OnDemand\x86" or "OnDemand\x64" folder (based on architecture).
+	> Place ondemand packs (cab) files in "OnDemand\x86" or "OnDemand\x64" folder (based on architecture).  
+you can also place ondemand files in "OnDemand" folder directly
 
 * Step 3
 	> Place updates (msu/cab) files in "Updates" folder (you can add both architecture files together).  
