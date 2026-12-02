@@ -1,5 +1,5 @@
 @setlocal DisableDelayedExpansion
-@set uiv=v26.0
+@set uiv=v26.1
 @echo off
 
 set DVDPATH=
@@ -1171,6 +1171,7 @@ for /f "tokens=5 delims=.( " %%# in ('%_psc% "(gi '%INSTALLMOUNTDIR%\Windows\sys
 goto :eof
 
 :datemum
+if not exist "%SystemRoot%\temp\update.mum" goto :eof
 set "mumfile=%SystemRoot%\temp\update.mum"
 set "chkfile=!mumfile:\=\\!"
 if %_cwmi% equ 1 for /f "tokens=2 delims==" %%# in ('wmic datafile where "name='!chkfile!'" get LastModified /value') do set "mumdate=%%#"
