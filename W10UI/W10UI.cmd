@@ -1,5 +1,5 @@
 @setlocal DisableDelayedExpansion
-@set uiv=v10.67
+@set uiv=v10.68f
 @echo off
 :: enable debug mode, you must also set target and repo (if updates are not beside the script)
 set _Debug=0
@@ -169,6 +169,7 @@ reg.exe query HKU\S-1-5-19 %_Null% || goto :E_Admin
 set "_oscdimg=%SysPath%\oscdimg.exe"
 set "_sbs=Microsoft\Windows\CurrentVersion\SideBySide\Configuration"
 set "_SxS=HKLM\SOFTWARE\%_sbs%"
+set "_UxU=HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\SideBySide"
 set "_CBS=Microsoft\Windows\CurrentVersion\Component Based Servicing\Packages"
 set "_batf=%~f0"
 set "_batp=%_batf:'=''%"
@@ -522,8 +523,8 @@ if %_init%==1 (goto :check) else (goto :mainmenu)
 if /i "!target!"=="%SystemDrive%" (
 if /i %xOS%==x86 (set arch=x86) else if /i %xOS%==amd64 (set arch=x64) else (set arch=arm64)
 set _build=%winbuild%
-reg.exe query %_SxS% /v W10UIclean %_Nul3% && (set onlineclean=1)
-reg.exe query %_SxS% /v W10UIrebase %_Nul3% && (set onlineclean=1)
+reg.exe query %_UxU% /v W10UIclean %_Nul3% && (set onlineclean=1)
+reg.exe query %_UxU% /v W10UIrebase %_Nul3% && (set onlineclean=1)
 )
 if not defined onlineclean goto :main1board
 
@@ -544,13 +545,13 @@ set _elr=%errorlevel%
 if %_elr%==3 goto :eof
 if %_elr%==2 (
 set onlineclean=
-reg.exe delete %_SxS% /v W10UIclean /f %_Nul3%
-reg.exe delete %_SxS% /v W10UIrebase /f %_Nul3%
+reg.exe delete %_UxU% /v W10UIclean /f %_Nul3%
+reg.exe delete %_UxU% /v W10UIrebase /f %_Nul3%
 goto :main1board
 )
 if %_elr%==1 (
-reg.exe query %_SxS% /v W10UIclean %_Nul3% && (set online=1&set cleanup=1)
-reg.exe query %_SxS% /v W10UIrebase %_Nul3% && (set online=1&set cleanup=1&set resetbase=1)
+reg.exe query %_UxU% /v W10UIclean %_Nul3% && (set online=1&set cleanup=1)
+reg.exe query %_UxU% /v W10UIrebase %_Nul3% && (set online=1&set cleanup=1&set resetbase=1)
 goto :main2board
 )
 goto :main0board
@@ -612,8 +613,8 @@ set "mountdir=!target!"
 set "mumtarget=!target!"
 set dismtarget=/online
 set _build=%winbuild%
-reg.exe delete %_SxS% /v W10UIclean /f %_Nul3%
-reg.exe delete %_SxS% /v W10UIrebase /f %_Nul3%
+reg.exe delete %_UxU% /v W10UIclean /f %_Nul3%
+reg.exe delete %_UxU% /v W10UIrebase /f %_Nul3%
 if not exist "!_cabdir!\" mkdir "!_cabdir!"
 call :cleanup
 goto :fin
@@ -842,8 +843,6 @@ if exist "!mountdir!\sources\setup.exe" if not exist "!mountdir!\Windows\WinSxS\
   mkdir "!_cabdir!\du" %_Nul3%
   for %%i in (!isoupdate!) do expand.exe -r -f:* "!repo!\%%~i" "!_cabdir!\du" %_Nul1%
   )
-  if %_build% geq 26100 if exist "!mountdir!\Windows\System32\ServicingCommon.dll" if not exist "!_cabdir!\du\ServicingCommon.dll" copy /y "!mountdir!\Windows\System32\ServicingCommon.dll" "!_cabdir!\du\" %_Nul3%
-  if %_build% geq 26100 if exist "!mountdir!\Windows\System32\migwiz\unbcl.dll" if not exist "!_cabdir!\du\unbcl.dll" copy /y "!mountdir!\Windows\System32\migwiz\unbcl.dll" "!_cabdir!\du\" %_Nul3%
   robocopy "!_cabdir!\du" "!mountdir!\sources" /XL /XX /XO %_Nul3%
   if exist "!_cabdir!\du\*.ini" xcopy /CRY "!_cabdir!\du\*.ini" "!mountdir!\sources\" %_Nul3%
 )
@@ -2005,12 +2004,12 @@ findstr /i /m "Package_for_RollupFix" "%dest%\update.mum" %_Nul3% || (findstr /i
   ))
 )
 if %_build% geq 17763 if exist "%dest%\update.mum" if not exist "!mumtarget!\Windows\System32\wpeinit.exe" (
-findstr /i /m "Package_for_RollupFix" "%dest%\update.mum" %_Nul3% || (findstr /i /m "Microsoft-Windows-NetFx" "%dest%\*.mum" %_Nul3% && call :rollnet)
-findstr /i /m "Package_for_OasisAsset" "%dest%\update.mum" %_Nul3% && (if not exist "!mumtarget!\Windows\Servicing\packages\*OasisAssets-Package*.mum" (set /a _sum-=1&goto :eof))
 findstr /i /m "WinPE" "%dest%\update.mum" %_Nul3% && (
   %_Nul3% findstr /i /m "Edition\"" "%dest%\update.mum"
   if errorlevel 1 (set /a _sum-=1&goto :eof)
   )
+findstr /i /m "Package_for_RollupFix" "%dest%\update.mum" %_Nul3% || (findstr /i /m "Microsoft-Windows-NetFx" "%dest%\*.mum" %_Nul3% && call :rollnet)
+findstr /i /m "Package_for_OasisAsset" "%dest%\update.mum" %_Nul3% && (if not exist "!mumtarget!\Windows\Servicing\packages\*OasisAssets-Package*.mum" (set /a _sum-=1&goto :eof))
 )
 if %_build% geq 19041 if exist "%dest%\update.mum" if not exist "!mumtarget!\Windows\System32\wpeinit.exe" (
 findstr /i /m "Package_for_WindowsExperienceFeaturePack" "%dest%\update.mum" %_Nul3% && (
@@ -2116,7 +2115,7 @@ if "!epkb!"=="0" if %LTSC% equ 1 if %LtscAddEP% equ 2 (
   goto :eof
   )
 if "!epkb!"=="0" (set /a _sum-=1&goto :eof)
-if %LTSC% equ 1 if %LtscAddEP% neq 1 (set /a _sum-=1&goto :eof)
+if %_build% geq 26052 if %LTSC% equ 1 if %LtscAddEP% neq 1 (set /a _sum-=1&goto :eof)
 set "ekbpack=!ekbpack! /PackagePath:%dest%\update.mum"
 goto :eof
 )
@@ -2139,6 +2138,7 @@ set "ldr=!ldr! /PackagePath:%dest%\update.mum"
 goto :eof
 
 :rollnet
+findstr /i /m "Package_for_SafeOSDU" "%dest%\update.mum" %_Nul3% && goto :eof
 set rollnet=0
 findstr /i /m "Package_for_DotNetRollup" "%dest%\update.mum" %_Nul3% && set rollnet=1
 if not exist "%dest%\*_microsoft-windows-servicingstack_*.manifest" if not exist "%dest%\*_netfx4clientcorecomp.resources*.manifest" if not exist "%dest%\*_netfx4-netfx_detectionkeys_extended*.manifest" if not exist "%dest%\*_microsoft-windows-n..35wpfcomp.resources*.manifest" (
@@ -2866,6 +2866,7 @@ if exist "%~1\Microsoft-Windows-Ge-Client-Server-26340-Version-Enablement-Packag
 if exist "%~1\Microsoft-Windows-Client-Br-28020-Version-Enablement-Package~*.mum" set "_fixSV=28020"&set "_fixEP=28020"
 if exist "%~1\Microsoft-Windows-Client-Br-28100-Version-Enablement-Package~*.mum" set "_fixSV=28100"&set "_fixEP=28100"
 if exist "%~1\Microsoft-Windows-Client-Br-28120-Version-Enablement-Package~*.mum" set "_fixSV=28120"&set "_fixEP=28120"
+if exist "%~1\Microsoft-Windows-Client-Br-28200-Version-Enablement-Package~*.mum" set "_fixSV=28200"&set "_fixEP=28200"
 if exist "%~1\Microsoft-Windows-Client-Br-28220-Version-Enablement-Package~*.mum" set "_fixSV=28220"&set "_fixEP=28220"
 goto :eof
 
@@ -3060,6 +3061,7 @@ call :cleanmanual
 goto :eof
 )
 if %cleanup%==0 call :cleanmanual&goto :eof
+if %resetbase%==0 (call :sbsconfig %savc% 1 9) else (call :sbsconfig %savr% %rbvr% 9)
 if exist "!mumtarget!\Windows\WinSxS\pending.xml" (
 if %online%==1 call :onlinepending&goto :eof
 call :cleanmanual&goto :eof
@@ -3073,7 +3075,6 @@ echo.
 echo ============================================================
 echo Cleaning up OS image...
 echo ============================================================
-call :sbsconfig %savc% 1 9
 %_dism2%:"!_cabdir!" %dismtarget% /LogPath:"%_dLog%\DismCleanup.log" /Cleanup-Image /StartComponentCleanup %_Nul8%
 call :dNUL !errorlevel!
 goto :finclean
@@ -3083,7 +3084,7 @@ echo ============================================================
 echo Resetting OS image base...
 echo ============================================================
 :rebase
-call :sbsconfig %savr% %rbvr% 9
+if %online% equ 0 if %ResetBase% equ 2 if %_build% geq 26052 call :sbsconfig %savr% %rbvr% 9
 if %online%==0 if %_build% geq 16299 (
 %_dism2%:"!_cabdir!" %dismtarget% /LogPath:"%_dLog%\DismCleanup.log" /Cleanup-Image /StartComponentCleanup %_Nul8%
 call :dNUL !errorlevel!
@@ -3136,12 +3137,13 @@ goto :eof
 :onlinepending
 if exist "!_dsk!\RunOnce_AfterRestart_DismCleanup.cmd" goto :eof
 if %resetbase%==0 (set rValue=W10UIclean) else (set rValue=W10UIrebase)
-reg.exe add %_SxS% /v !rValue! /t REG_DWORD /d 1 /f %_Nul1%
+reg.exe add %_SxS% /v !rValue! /t REG_DWORD /d 1 /f %_Nul3%
 (
 echo @echo off
 echo reg.exe query "HKU\S-1-5-19" 1^>nul 2^>nul ^|^| ^(echo Run the script as administrator^&pause^&exit^)
 echo if exist "%%SystemRoot%%\winsxs\pending.xml" ^(echo Restart the system first^&pause^&exit^)
-echo set "_sbs=HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\SideBySide\Configuration"
+echo set "_uxu=HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\SideBySide"
+echo set "_sbs=%%_uxu%%\Configuration"
 echo set _build=%_build%
 echo set resetbase=%resetbase%
 echo set savc=0^&set savr=1^&set rbvr=0
@@ -3150,8 +3152,8 @@ echo if %%_build%% geq 25380 ^(set rbvr=1^)
 echo net stop trustedinstaller 1^>nul 2^>nul
 echo net stop wuauserv 1^>nul 2^>nul
 echo del /f /q %%SystemRoot%%\Logs\CBS\* 2^>nul
-echo reg.exe delete %%_sbs%% /v W10UIclean /f 1^>nul 2^>nul
-echo reg.exe delete %%_sbs%% /v W10UIrebase /f 1^>nul 2^>nul
+echo reg.exe delete %%_uxu%% /v W10UIclean /f 1^>nul 2^>nul
+echo reg.exe delete %%_uxu%% /v W10UIrebase /f 1^>nul 2^>nul
 echo if %%resetbase%%==0 ^(
 echo echo.
 echo echo ============================================================
@@ -3845,7 +3847,10 @@ if exist "!_work!\oscdimg.exe" (set _ff="!_work!\oscdimg.exe") else if exist "!_
 if /i %xOS%==amd64 (if exist "!_work!\bin\bin64\oscdimg.exe" (set _ff="!_work!\bin\bin64\oscdimg.exe") else if exist "!_work!\bin\bin64\cdimage.exe" (set _ff="!_work!\bin\bin64\cdimage.exe"))
 )
 cd /d "!target!"
-if /i not %arch%==arm64 (
+set uefi=0
+if /i %arch%==arm64 set uefi=1
+if not exist "boot\etfsboot.com" set uefi=1
+if %uefi% equ 0 (
 set "_u_=0"
 set "_b_=2#p0,e,b".\boot\etfsboot.com"#pEF,e,b".\efi\microsoft\boot\efisys.bin""
 ) else (

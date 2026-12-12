@@ -14,9 +14,9 @@ or you can use the official Office Deployment Tool, which has some limitations
 for more info:  
 https://learn.microsoft.com/deployoffice/overview-of-the-office-customization-tool-for-click-to-run  
 https://learn.microsoft.com/deployoffice/overview-office-deployment-tool  
-https://learn.microsoft.com/deployoffice/office2019/deploy  
-https://learn.microsoft.com/deployoffice/ltsc2021/deploy
-https://learn.microsoft.com/deployoffice/preview-ltsc2024/install-ltsc-preview
+https://learn.microsoft.com/office/2019/deploy  
+https://learn.microsoft.com/office/ltsc/2021/deploy  
+https://learn.microsoft.com/office/ltsc/2024/deploy
 
 * The most recommended choices for download:  
 ==Channel:== 3. Current / Monthly  
@@ -114,7 +114,7 @@ new channel since May 2020
 gets new features/quality/security updates once a month  
 it receives only one build a month, on the second Tuesday of the month (Patch Tuesday)
 
-**5. Semi-Annual Preview**
+**5. Semi-Annual Preview**  /// !!! deprecated as of 2025-07 !!! don't use
 
 formerly known as Semi-Annual Targeted / First Release for Business  
 provides the same new features 4 months before Semi-Annual channel
@@ -122,7 +122,7 @@ provides the same new features 4 months before Semi-Annual channel
 gets new features updates twice a year (in March and September), in addition to quality/security updates once a month  
 it receives only one build a month, on the second Tuesday of the month (Patch Tuesday)
 
-**6. Semi-Annual**
+**6. Semi-Annual Enterprise**
 
 formerly known as Broad / Deferred / Business
 
@@ -177,16 +177,44 @@ ______________________________
 
 ## Available Builds Level
 
-* Official support for Windows 7/8.1 ended January 2023
+* Support for Office C2R on Windows 10 ends on 2028-10-12
 
-* Because of that, most Office channels will offer a specific build targeted for Windows 7/8.1
+feature updates will continue until Version 2608, afterwards, only security updates
 
-* You cannot choose a build targeted for Windows 11/10 to be installed on Windows 7/8.1,  
-or a build targeted for Windows 8.1 to be installed on Windows 7
+because of that, most Office channels will offer a specific build targeted for Windows 10 versions
+
+Windows Server 2016/2019/2022 are included with these restrictions
+
+* Support for Office C2R on Windows 7/8.1 ended 2023-01-10
+
+because of that, most Office channels will offer a specific build targeted for Windows 7/8.1
+
+* Make sure to choose a build targeted for your Windows version, 
+otherwise, installation would be blocked or fail, or Office programs will not function correctly
+
+* For Windows 10, if you installed build higher than targeted, it will get downgraded with updates later
 
 * For more information:  
-https://learn.microsoft.com/deployoffice/endofsupport/windows-7-support  
-https://learn.microsoft.com/deployoffice/endofsupport/windows-81-support
+https://learn.microsoft.com/microsoft-365-apps/end-of-support/windows-10-support  
+https://learn.microsoft.com/microsoft-365-apps/end-of-support/windows-81-support  
+https://learn.microsoft.com/microsoft-365-apps/end-of-support/windows-7-support
+
+______________________________
+
+## Language Packs
+
+* If the dedicated SetupLanguagePack exe file did not work or not available,   
+
+then you need to use Office Deployment Tool Setup.exe with simple configuration xml file
+
+* The generator script will create this configuration file (one per architecture)
+
+* When you execute downloading script (Aria2, Wget, or cURL), it will move the config file(s) into the downloaded "Office" folder
+
+* Then, to install the language pack(s), run command prompt as administrator, and execute the following command as an example:  
+`Setup.exe /configure config_file.xml`
+
+replace config_file.xml with the complete path for the config file inside Office folder
 
 ______________________________
 
@@ -263,6 +291,8 @@ if not specified, "Default" will be used
 supported values:  
 ```
 Default  
+Win10    // Windows 10 versions 1809 to 22H2  
+Win10rs4 // Windows 10 versions 1507 to 1803  
 Win81  
 Win7
 ```

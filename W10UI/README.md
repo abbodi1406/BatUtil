@@ -245,6 +245,11 @@ special thanks for testing and feedback:
 
 <details><summary>changelog</summary>
 
+10.68:  
+- Fix detecting latest SafeOS update as .NET rollup
+- Create UEFI-only ISO if "boot\etfsboot.com" does not exist in the setup media 
+- Fix adding W10UIclean/W10UIrebase registry for pending online cleanup
+
 10.67:  
 - Detect WinPE components manifest files instead packages mum files
 - Option "LCUwinre" is now available for builds 26052+ (not auto enabled)

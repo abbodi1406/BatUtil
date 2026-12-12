@@ -1,6 +1,6 @@
 <!-- : Begin batch script
 @setlocal DisableDelayedExpansion
-@set uivr=v129
+@set uivr=v130
 @echo off
 :: Change to 1 to enable debug mode
 set _Debug=0
@@ -789,7 +789,10 @@ if %SkipISO% neq 0 (
   goto :QUIT
 )
 call :dk_color1 %Blue% "=== Creating ISO . . ." 4
-if /i not %arch%==arm64 (
+set uefi=0
+if /i %arch%==arm64 set uefi=1
+if not exist "ISOFOLDER\boot\etfsboot.com" set uefi=1
+if %uefi% equ 0 (
 cdimage.exe -bootdata:2#p0,e,b"ISOFOLDER\boot\etfsboot.com"#pEF,e,b"ISOFOLDER\efi\Microsoft\boot\efisys.bin" -o -m -u2 -udfver102 -t%isotime% -l%DVDLABEL% ISOFOLDER %DVDISO%.ISO %_Supp%
 ) else (
 cdimage.exe -bootdata:1#pEF,e,b"ISOFOLDER\efi\Microsoft\boot\efisys.bin" -o -m -u2 -udfver102 -t%isotime% -l%DVDLABEL% ISOFOLDER %DVDISO%.ISO %_Supp%
@@ -1580,6 +1583,8 @@ set "_wsr=Windows Server 2022"
 if !_ESDSrv%1! equ 1 (
 find /i "<NAME>" bin\info.txt %_Nul2% | find /i " 2025" %_Nul1% && (set "_wsr=Windows Server 2025")
 if !_obuild%1! geq 26010 (set "_wsr=Windows Server 2025")
+find /i "<NAME>" bin\info.txt %_Nul2% | find /i " 2028" %_Nul1% && (set "_wsr=Windows Server 2028")
+if !_obuild%1! geq 29706 (set "_wsr=Windows Server 2028")
 )
 if !_ESDSrv%1! equ 1 findstr /i /c:"Server Core" bin\info.txt %_Nul3% && (
 if /i "!edition%1!"=="ServerStandard" set "edition%1=ServerStandardCore"
@@ -2844,6 +2849,7 @@ if exist "%~1\Microsoft-Windows-Ge-Client-Server-26340-Version-Enablement-Packag
 if exist "%~1\Microsoft-Windows-Client-Br-28020-Version-Enablement-Package~*.mum" set "_fixSV=28020"&set "_fixEP=28020"
 if exist "%~1\Microsoft-Windows-Client-Br-28100-Version-Enablement-Package~*.mum" set "_fixSV=28100"&set "_fixEP=28100"
 if exist "%~1\Microsoft-Windows-Client-Br-28120-Version-Enablement-Package~*.mum" set "_fixSV=28120"&set "_fixEP=28120"
+if exist "%~1\Microsoft-Windows-Client-Br-28200-Version-Enablement-Package~*.mum" set "_fixSV=28200"&set "_fixEP=28200"
 if exist "%~1\Microsoft-Windows-Client-Br-28220-Version-Enablement-Package~*.mum" set "_fixSV=28220"&set "_fixEP=28220"
 goto :eof
 
@@ -3330,12 +3336,12 @@ findstr /i /m "Package_for_RollupFix" "!dest!\update.mum" %_Nul3% || (findstr /i
   ))
 )
 if %_build% geq 17763 if exist "!dest!\update.mum" if not exist "%mumtarget%\Windows\System32\wpeinit.exe" (
-findstr /i /m "Package_for_RollupFix" "!dest!\update.mum" %_Nul3% || (findstr /i /m "Microsoft-Windows-NetFx" "!dest!\*.mum" %_Nul3% && call :rollnet)
-findstr /i /m "Package_for_OasisAsset" "!dest!\update.mum" %_Nul3% && (if not exist "%mumtarget%\Windows\Servicing\packages\*OasisAssets-Package*.mum" goto :eof)
 findstr /i /m "WinPE" "!dest!\update.mum" %_Nul3% && (
   %_Nul3% findstr /i /m "Edition\"" "!dest!\update.mum"
   if errorlevel 1 goto :eof
   )
+findstr /i /m "Package_for_RollupFix" "!dest!\update.mum" %_Nul3% || (findstr /i /m "Microsoft-Windows-NetFx" "!dest!\*.mum" %_Nul3% && call :rollnet)
+findstr /i /m "Package_for_OasisAsset" "!dest!\update.mum" %_Nul3% && (if not exist "%mumtarget%\Windows\Servicing\packages\*OasisAssets-Package*.mum" goto :eof)
 )
 if %_build% geq 19041 if exist "!dest!\update.mum" if not exist "%mumtarget%\Windows\System32\wpeinit.exe" (
 findstr /i /m "Package_for_WindowsExperienceFeaturePack" "!dest!\update.mum" %_Nul3% && (
@@ -3440,6 +3446,7 @@ set "ldr=!ldr! /PackagePath:!dest!\update.mum"
 goto :eof
 
 :rollnet
+findstr /i /m "Package_for_SafeOSDU" "!dest!\update.mum" %_Nul3% && goto :eof
 set rollnet=0
 findstr /i /m "Package_for_DotNetRollup" "!dest!\update.mum" %_Nul3% && set rollnet=1
 if not exist "!dest!\*_microsoft-windows-servicingstack_*.manifest" if not exist "!dest!\*_netfx4clientcorecomp.resources*.manifest" if not exist "!dest!\*_netfx4-netfx_detectionkeys_extended*.manifest" if not exist "!dest!\*_microsoft-windows-n..35wpfcomp.resources*.manifest" (
@@ -3855,10 +3862,14 @@ set "_wsr=Windows Server 2022"
 if %iSRSC% neq 0 (
 find /i "<NAME>" bin\info%iSRSC%.txt %_Nul2% | find /i " 2025" %_Nul1% && (set "_wsr=Windows Server 2025")
 if %_build% geq 26010 (set "_wsr=Windows Server 2025")
+find /i "<NAME>" bin\info%iSRSC%.txt %_Nul2% | find /i " 2028" %_Nul1% && (set "_wsr=Windows Server 2028")
+if %_build% geq 29706 (set "_wsr=Windows Server 2028")
 )
 if %iSRSD% neq 0 (
 find /i "<NAME>" bin\info%iSRSD%.txt %_Nul2% | find /i " 2025" %_Nul1% && (set "_wsr=Windows Server 2025")
 if %_build% geq 26010 (set "_wsr=Windows Server 2025")
+find /i "<NAME>" bin\info%iSRSD%.txt %_Nul2% | find /i " 2028" %_Nul1% && (set "_wsr=Windows Server 2028")
+if %_build% geq 29706 (set "_wsr=Windows Server 2028")
 )
 del /f /q bin\info*.txt
 if %WimRE% equ 1 (

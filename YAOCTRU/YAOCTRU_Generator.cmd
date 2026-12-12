@@ -16,7 +16,7 @@ set "uLanguage="
 set "uChannel="
 
 :: level
-:: Win7, Win81, Default (Win 11/10)
+:: Win7, Win81, Win10rs4, Win10, Default (Win 11)
 set "uLevel="
 
 :: bitness
@@ -47,8 +47,12 @@ start %SystemRoot%\SysArm32\cmd.exe /c ""!_cmdf!" "
 exit /b
 )
 set "SysPath=%SystemRoot%\System32"
-if exist "%SystemRoot%\Sysnative\reg.exe" (set "SysPath=%SystemRoot%\Sysnative")
-set "Path=%SysPath%;%SystemRoot%;%SysPath%\Wbem;%SysPath%\WindowsPowerShell\v1.0\"
+set "Path=%SystemRoot%\System32;%SystemRoot%;%SystemRoot%\System32\Wbem;%SystemRoot%\System32\WindowsPowerShell\v1.0\"
+if exist "%SystemRoot%\Sysnative\reg.exe" (
+set "SysPath=%SystemRoot%\Sysnative"
+set "Path=%SystemRoot%\Sysnative;%SystemRoot%;%SystemRoot%\Sysnative\Wbem;%SystemRoot%\Sysnative\WindowsPowerShell\v1.0\;%Path%"
+)
+set winbuild=1
 for /f "tokens=6 delims=[]. " %%# in ('ver') do set winbuild=%%#
 set "_psc=$Tls12 = [Enum]::ToObject([System.Net.SecurityProtocolType], 3072); [System.Net.ServicePointManager]::SecurityProtocol = $Tls12;"
 set "_temp=%temp%"
@@ -206,8 +210,8 @@ echo. 2. Current / Monthly Preview           ^|   Insiders::CC
 echo. 3. Current / Monthly                   ^| Production::CC
 echo.
 echo. 4. Monthly Enterprise                  ^| Production::MEC
-echo. 5. Semi-Annual Preview                 ^|   Insiders::FRDC
-echo. 6. Semi-Annual                         ^| Production::DC
+:: echo. 5. Semi-Annual Preview                 ^|   Insiders::FRDC
+echo. 6. Semi-Annual Enterprise              ^| Production::DC
 echo.
 echo. 7. DevMain Channel                     ^|    Dogfood::DevMain
 echo. 8. Microsoft Elite                     ^|  Microsoft::DevMain
@@ -243,26 +247,29 @@ echo.
 set "dms=https://mrodevicemgr.officeapps.live.com/mrodevicemgrsvc/api/v2/C2RReleaseData"
 pushd "!_temp!"
 if exist "C2R*.json" del /f /q "C2R*.json"
-if /i "!uLevel!"=="Win7" (
-set "ulvl=_W7"
-1>nul 2>nul powershell -nop -c "%_psc% (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%&osver=Client|6.1','C2R0.json')"
-) else if /i "!uLevel!"=="Win81" (
-set "ulvl=_W81"
-1>nul 2>nul powershell -nop -c "%_psc% (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%&osver=Client|6.3','C2R0.json')"
-) else (
-1>nul 2>nul powershell -nop -c "%_psc% (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%','C2R0.json'); (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%&osver=Client|6.1','C2R7.json'); (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%&osver=Client|6.3','C2R8.json')"
+set "ulvl="
+if /i "!uLevel!"=="Win7" (set "ulvl=_W7"&set "osvr=6.1")
+if /i "!uLevel!"=="Win81" (set "ulvl=_W81"&set "osvr=6.3")
+if /i "!uLevel!"=="Win10rs4" (set "ulvl=_W10rs4"&set "osvr=10.0.17134")
+if /i "!uLevel!"=="Win10" (set "ulvl=_W10"&set "osvr=10.0.19045")
+if defined ulvl (
+1>nul 2>nul powershell -nop -c "%_psc% (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%&osver=Client|%osvr%','C2R0.json')"
+goto :chkMRO
 )
 if /i "!uLevel!"=="Default" (
-if exist "C2R7.json" del /f /q "C2R7.json"
-if exist "C2R8.json" del /f /q "C2R8.json"
+1>nul 2>nul powershell -nop -c "%_psc% (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%','C2R0.json')"
+goto :chkMRO
 )
+1>nul 2>nul powershell -nop -c "%_psc% (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%','C2R0.json'); (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%&osver=Client|6.1','C2R7.json'); (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%&osver=Client|6.3','C2R8.json'); (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%&osver=Client|10.0.17134','C2R9.json'); (New-Object Net.WebClient).DownloadFile('%dms%?audienceFFN=%ffn%&osver=Client|10.0.19045','C2R10.json')"
+
+:chkMRO
 if not exist "C2R0.json" (
 echo.
 echo %line%
 echo ERROR:
 echo could not check available version online, possible reasons:
 echo.
-echo - internet connection not working
+echo - Internet connection not working
 echo - Windows Powershell is disabled
 echo - .NET Framework is not updated to support TLS 1.2 connection protocol
 echo %line%
@@ -271,17 +278,28 @@ echo Press any key to exit.
 pause >nul
 goto :eof
 )
-for /f "tokens=2 delims=:, " %%G in ('findstr /i AvailableBuild C2R0.json') do set "vvv0=%%~G"
-for /f "tokens=2-6 delims=:/ " %%G in ('findstr /i TimestampUtc C2R0.json') do set "utc0=%%I-%%~G-%%H %%J:%%K
-if exist "C2R7.json" findstr /i /c:"Custom Win" C2R7.json 1>nul && (
-for /f "tokens=2 delims=:, " %%G in ('findstr /i AvailableBuild C2R7.json') do set "vvv7=%%~G"
-for /f "tokens=2-6 delims=:/ " %%G in ('findstr /i TimestampUtc C2R7.json') do set "utc7=%%I-%%~G-%%H %%J:%%K
+for /f "tokens=2 delims=:, " %%G in ('findstr /i AvailableBuild C2R0.json') do (set "vvv0=%%~G"&set ctr0=1)
+set _ts=TimestampUtc
+findstr /i AvailabilityTimestampUtc C2R0.json 2>nul | findstr /i null 1>nul || set _ts=AvailabilityTimestampUtc
+for /f "tokens=2-6 delims=:/ " %%G in ('findstr /i %_ts% C2R0.json') do set "utc0=%%I-%%~G-%%H %%J:%%K
+for %%# in (7 8 9 10) do (
+set "vvv%%#=16.0.00000.00000"
+set "utc%%#=2020-01-01 00:00"
+if exist "C2R%%#.json" call :dtcMRO %%#
 )
-if exist "C2R8.json" findstr /i /c:"Custom Win" C2R8.json 1>nul && (
-for /f "tokens=2 delims=:, " %%G in ('findstr /i AvailableBuild C2R8.json') do set "vvv8=%%~G"
-for /f "tokens=2-6 delims=:/ " %%G in ('findstr /i TimestampUtc C2R8.json') do set "utc8=%%I-%%~G-%%H %%J:%%K
-)
-if not defined vvv0 (
+goto :conMRO
+
+:dtcMRO 
+1>nul 2>nul findstr /i /m "\"Custom" C2R%1.json
+if errorlevel 1 goto :eof
+for /f "tokens=2 delims=:, " %%G in ('findstr /i AvailableBuild C2R%1.json') do (set "vvv%1=%%~G"&set ctr%1=1)
+set _ts=TimestampUtc
+findstr /i AvailabilityTimestampUtc C2R%1.json 2>nul | findstr /i null 1>nul || set _ts=AvailabilityTimestampUtc
+for /f "tokens=2-6 delims=:/ " %%G in ('findstr /i %_ts% C2R%1.json') do set "utc%1=%%I-%%~G-%%H %%J:%%K
+goto :eof
+
+:conMRO
+if not defined ctr0 (
 echo.
 echo %line%
 echo ERROR: could not detect available version
@@ -297,15 +315,20 @@ for /L %%# in (9,1,10) do if /i "!chn!"=="!chn%%#!" set _a86=0
 if %vvv0:~5,5% lss 14026 set _a64=0
 if %vvv0:~5,5% lss 14326 set _ext=0
 if defined uLevel set "vvv=%vvv0%"&set "utc=%utc0%"&set "inpt=%otpt%"&goto :POSTout
-if not defined vvv7 if not defined vvv8 set "vvv=%vvv0%"&set "utc=%utc0%"&goto :BITNESS
+if not defined ctr7 if not defined ctr8 if not defined ctr9 if not defined ctr10 (set "vvv=%vvv0%"&set "utc=%utc0%"&goto :BITNESS)
 :: set _a86=0&set _a64=0
-if not defined vvv7 goto :skip7
-if %vvv7:~5,5% gtr %vvv0:~5,5% set "vvv0=%vvv7%"&set "utc0=%utc7%"
-if not defined vvv8 if "%vvv0%" equ "%vvv7%" set "vvv=%vvv0%"&set "utc=%utc0%"&goto :BITNESS
-if defined vvv8 if "%vvv0%" equ "%vvv7%" if "%vvv0%" equ "%vvv8%" (set "vvv=%vvv0%"&set "utc=%utc0%"&goto :BITNESS)
-:skip7
-if not defined vvv8 goto :WIN
-if %vvv8:~5,5% gtr %vvv0:~5,5% set "vvv0=%vvv8%"&set "utc0=%utc8%"
+if defined ctr7 (
+if not defined ctr8 if not defined ctr9 if not defined ctr10 if "%vvv0%"=="%vvv7%" (set "vvv=%vvv0%"&set "utc=%utc0%"&goto :BITNESS)
+)
+if defined ctr8 (
+if not defined ctr7 if not defined ctr9 if not defined ctr10 if "%vvv0%"=="%vvv8%" (set "vvv=%vvv0%"&set "utc=%utc0%"&goto :BITNESS)
+)
+if defined ctr9 (
+if not defined ctr7 if not defined ctr8 if not defined ctr10 if "%vvv0%"=="%vvv9%" (set "vvv=%vvv0%"&set "utc=%utc0%"&goto :BITNESS)
+)
+if defined ctr10 (
+if not defined ctr7 if not defined ctr8 if not defined ctr9 if "%vvv0%"=="%vvv10%" (set "vvv=%vvv0%"&set "utc=%utc0%"&goto :BITNESS)
+)
 
 :WIN
 cls
@@ -318,24 +341,23 @@ echo %line%
 echo.
 echo Selected channel offer different builds per OS level:
 echo.
-if defined vvv8 (
-echo. 1. build: %vvv0% [Windows 11/10]
-echo. 2. build: %vvv8% [Windows 8.1]
-) else (
-echo. 1. build: %vvv0% [Windows 11/10/8.1]
-)
-echo. 3. build: %vvv7% [Windows 7]
+echo. 1. build: %vvv0% [Default]
+if defined ctr10 echo. 2. build: %vvv10% [Windows 10 22H2-1809]
+if defined ctr9 echo. 3. build: %vvv9% [Windows 10 1803-1507]
+if defined ctr8 echo. 4. build: %vvv8% [Windows 8.1]
+if defined ctr7 echo. 5. build: %vvv7% [Windows 7]
 echo %line%
 echo.
 set /p inpt= ^> Enter Build option number, and press "Enter": 
 if "%inpt%"=="" goto :eof
-if %inpt%==1 set verified=1
-if defined vvv8 if %inpt%==2 set verified=1
-if %inpt%==3 set verified=1
+for /l %%i in (1,1,5) do (if %inpt%==%%i set verified=1)
 if %verified%==0 goto :WIN
-if %inpt%==1 (set "vvv=%vvv0%"&set "utc=%utc0%"&set "ulvl=")
-if defined vvv8 if %inpt%==2 (set "vvv=%vvv8%"&set "utc=%utc8%"&set "ulvl=_W81"&set _a86=0&set _a64=0)
-if %inpt%==3 (set "vvv=%vvv7%"&set "utc=%utc7%"&set "ulvl=_W7"&set _a86=0&set _a64=0)
+if %inpt%==1 (set "vvv=%vvv0%"&set "utc=%utc0%"&set "ulvl="&goto :BITNESS)
+if defined ctr10 if %inpt%==2 (set "vvv=%vvv10%"&set "utc=%utc10%"&set "ulvl=_W10"&set _a64=0&goto :BITNESS)
+if defined ctr9 if %inpt%==3 (set "vvv=%vvv9%"&set "utc=%utc9%"&set "ulvl=_W10rs4"&set _a86=0&set _a64=0&goto :BITNESS)
+if defined ctr8 if %inpt%==4 (set "vvv=%vvv8%"&set "utc=%utc8%"&set "ulvl=_W81"&set _a86=0&set _a64=0&goto :BITNESS)
+if defined ctr7 if %inpt%==5 (set "vvv=%vvv7%"&set "utc=%utc7%"&set "ulvl=_W7"&set _a86=0&set _a64=0&goto :BITNESS)
+goto :WIN
 
 :BITNESS
 cls
@@ -353,7 +375,7 @@ echo. 2. 64-bit [x64]
 echo. 3. Dual   [x64 and x86]
 if %_a86%==1 echo.
 if %_a86%==1 echo. 4. Windows 11/10 ARM64 [x86 Emulation]
-if %_a64%==1 echo. 5. Windows 11/10 ARM64 [x64 Emulation]
+if %_a64%==1 echo. 5. Windows 11    ARM64 [x64 Emulation]
 echo %line%
 echo.
 set /p inpt= ^> Enter Bitness option number, and press "Enter": 
@@ -464,6 +486,8 @@ goto :eof
 )
 set "url=https://officecdn.microsoft.com/db/%ffn%/Office/Data"
 set "stp=https://officecdn.microsoft.com/db/492350f6-3a01-4f97-b9c0-c7c6ddf67d60/Office/Data"
+set "stp=https://officecdn.microsoft.com/db/wsus"
+set "ulp=https://c2rsetup.officeapps.live.com/c2r/download.aspx?ProductreleaseID=LanguagePack"
 set oar=%arc%
 set "tag=%vvv%_%oar%_%lang%_%chn%%ulvl%"
 if %full%==0 set "tag=%vvv%_%oar%_%lang%_LangPack_%chn%%ulvl%"
@@ -501,7 +525,6 @@ stream.x64.%lang%.proof.dat
 ) do (
 call :EC1HO%inpt% %%a
 )
-set "stp=https://officecdn.microsoft.com/db/wsus"
 call :EC3HO%inpt% Setup.exe
 (
 echo.^<Configuration^>
@@ -561,7 +584,7 @@ stream.%arc%.x-none.dat
 call :EC1HO%inpt% %%a
 )
 if %full%==0 (
-call :EC3HO%inpt% SetupLanguagePack.%arc%.%lang%.exe
+call :uPack
 )
 if %dual%==1 (
 call :EC2HO%inpt% v64_%vvv%.cab
@@ -581,12 +604,41 @@ stream.x64.x-none.dat
 call :EC1HO%inpt% %%a
 )
 if %dual%==1 if %full%==0 (
-call :EC3HO%inpt% SetupLanguagePack.x64.%lang%.exe
+call :uPackDual
 )
 if not %inpt%==4 (
 echo :TXinfo:]
 echo exit /b
 )>>"%output%"
+exit /b
+
+:uPack
+call :EC3HO%inpt% Setup.exe
+call :EC4HO%inpt% %lang% %arc% SetupLanguagePack.%arc%.%lang%.exe
+if exist "%vvv%_%arc%_%lang%_LangPack.xml" exit /b
+(
+echo.^<Configuration^>
+echo.  ^<Add SourcePath="" OfficeClientEdition="%bit%"^>
+echo.    ^<Product ID="LanguagePack"^>
+echo.      ^<Language ID="%lang%"/^>
+echo.    ^</Product^>
+echo.  ^</Add^>
+echo.^</Configuration^>
+)>"%vvv%_%arc%_%lang%_LangPack.xml"
+exit /b
+
+:uPackDual
+call :EC4HO%inpt% %lang% x64 SetupLanguagePack.x64.%lang%.exe
+if exist "%vvv%_x64_%lang%_LangPack.xml" exit /b
+(
+echo.^<Configuration^>
+echo.  ^<Add SourcePath="" OfficeClientEdition="64"^>
+echo.    ^<Product ID="LanguagePack"^>
+echo.      ^<Language ID="%lang%"/^>
+echo.    ^</Product^>
+echo.  ^</Add^>
+echo.^</Configuration^>
+)>"%vvv%_x64_%lang%_LangPack.xml"
 exit /b
 
 :EC1HO1
@@ -599,6 +651,10 @@ exit /b
 
 :EC3HO1
 (echo %stp%/%1&echo.  out=%1&echo.)>>"%output%"
+exit /b
+
+:EC4HO1
+(echo %ulp%^&language=%1^&platform=%2&echo.  out=%3&echo.)>>"%output%"
 exit /b
 
 :EC1HO2
@@ -616,6 +672,12 @@ exit /b
 echo %stp%/%1>>"%output%"
 exit /b
 
+:EC4HO2
+exit /b
+:EC4HO4
+(echo %ulp%^&language=%1^&platform=%2)>>"%output%"
+exit /b
+
 :EC1HO3
 (echo url %url%/%vvv%/%1&echo -o %destDir%\Office\Data\%vvv%\%1)>>"%output%"
 exit /b
@@ -626,6 +688,10 @@ exit /b
 
 :EC3HO3
 (echo url %stp%/%1&echo -o %destDir%\%1)>>"%output%"
+exit /b
+
+:EC4HO3
+(echo url %ulp%^&language=%1^&platform=%2&echo -o %destDir%\%3)>>"%output%"
 exit /b
 
 :OUTPUT1
@@ -656,6 +722,10 @@ echo if exist "%%uri%%" del /f /q "%%uri%%"
 echo call :GenTXT TXinfo ^> "%%uri%%"
 echo aria2c.exe -x16 -s16 -j%%parallel%% -c -R --max-overall-download-limit=%%speedLimit%% -d"%%destDir%%" -i"%%uri%%"
 echo if exist "%%uri%%" del /f /q "%%uri%%"
+if %full%==0 (
+echo if exist "%vvv%_x86_%lang%_LangPack.xml" move /y "%vvv%_x86_%lang%_LangPack.xml" "%%destDir%%\Office\LangPack_%lang%_x86.xml"
+echo if exist "%vvv%_x64_%lang%_LangPack.xml" move /y "%vvv%_x64_%lang%_LangPack.xml" "%%destDir%%\Office\LangPack_%lang%_x64.xml"
+)
 if %proof%==1 (
 echo if exist "%vvv%_x86_%lang%_Proofing.xml" move /y "%vvv%_x86_%lang%_Proofing.xml" "%%destDir%%\Office\Proofing_%lang%_x86.xml"
 echo if exist "%vvv%_x64_%lang%_Proofing.xml" move /y "%vvv%_x64_%lang%_Proofing.xml" "%%destDir%%\Office\Proofing_%lang%_x64.xml"
@@ -710,8 +780,11 @@ echo call :GenTXT TXinfo ^> "%%uri%%"
 echo wget.exe --limit-rate=%%speedLimit%% --directory-prefix="%%destDir%%" --input-file="%%uri%%" --no-verbose --show-progress --progress=bar:force:noscroll --continue --retry-connrefused --tries=5 --ignore-case --force-directories --no-host-directories --cut-dirs=2
 echo if exist "%%destDir%%\Office\Data\v32_*.cab" xcopy /cqry %%destDir%%\Office\Data\v32_*.cab %%destDir%%\Office\Data\v32.cab*
 echo if exist "%%destDir%%\Office\Data\v64_*.cab" xcopy /cqry %%destDir%%\Office\Data\v64_*.cab %%destDir%%\Office\Data\v64.cab*
-echo if exist "%%destDir%%\Office\Data\SetupLanguagePack*.exe" move /y "%%destDir%%\Office\Data\SetupLanguagePack*.exe" "%%destDir%%\"
 echo if exist "%%uri%%" del /f /q "%%uri%%"
+if %full%==0 (
+echo if exist "%vvv%_x86_%lang%_LangPack.xml" move /y "%vvv%_x86_%lang%_LangPack.xml" "%%destDir%%\Office\LangPack_%lang%_x86.xml"
+echo if exist "%vvv%_x64_%lang%_LangPack.xml" move /y "%vvv%_x64_%lang%_LangPack.xml" "%%destDir%%\Office\LangPack_%lang%_x64.xml"
+)
 if %proof%==1 (
 echo if exist "%vvv%_x86_%lang%_Proofing.xml" move /y "%vvv%_x86_%lang%_Proofing.xml" "%%destDir%%\Office\Proofing_%lang%_x86.xml"
 echo if exist "%vvv%_x64_%lang%_Proofing.xml" move /y "%vvv%_x64_%lang%_Proofing.xml" "%%destDir%%\Office\Proofing_%lang%_x64.xml"
@@ -765,6 +838,10 @@ echo if exist "%%uri%%" del /f /q "%%uri%%"
 echo call :GenTXT TXinfo ^> "%%uri%%"
 echo curl.exe -q --create-dirs --retry 5 --retry-connrefused %%speedLimit%% -k -L -C - -K "%%uri%%"
 echo if exist "%%uri%%" del /f /q "%%uri%%"
+if %full%==0 (
+echo if exist "%vvv%_x86_%lang%_LangPack.xml" move /y "%vvv%_x86_%lang%_LangPack.xml" "%destDir%\Office\LangPack_%lang%_x86.xml"
+echo if exist "%vvv%_x64_%lang%_LangPack.xml" move /y "%vvv%_x64_%lang%_LangPack.xml" "%destDir%\Office\LangPack_%lang%_x64.xml"
+)
 if %proof%==1 (
 echo if exist "%vvv%_x86_%lang%_Proofing.xml" move /y "%vvv%_x86_%lang%_Proofing.xml" "%destDir%\Office\Proofing_%lang%_x86.xml"
 echo if exist "%vvv%_x64_%lang%_Proofing.xml" move /y "%vvv%_x64_%lang%_Proofing.xml" "%destDir%\Office\Proofing_%lang%_x64.xml"
@@ -842,6 +919,10 @@ echo if exist "%%%%i" move /y %%%%i %%_dst%%\
 echo ^)
 echo if exist "%%_dst%%\v32_*.cab" xcopy /cqry %%_dst%%\v32_*.cab %%_dst%%\v32.cab*
 echo if exist "%%_dst%%\v64_*.cab" xcopy /cqry %%_dst%%\v64_*.cab %%_dst%%\v64.cab*
+if %full%==0 (
+echo if exist "%vvv%_x86_%lang%_LangPack.xml" move /y "%vvv%_x86_%lang%_LangPack.xml" "%%_rot%%\Office\LangPack_%lang%_x86.xml"
+echo if exist "%vvv%_x64_%lang%_LangPack.xml" move /y "%vvv%_x64_%lang%_LangPack.xml" "%%_rot%%\Office\LangPack_%lang%_x64.xml"
+)
 if %proof%==1 (
 echo if exist "%vvv%_x86_%lang%_Proofing.xml" move /y "%vvv%_x86_%lang%_Proofing.xml" "%%_rot%%\Office\Proofing_%lang%_x86.xml"
 echo if exist "%vvv%_x64_%lang%_Proofing.xml" move /y "%vvv%_x64_%lang%_Proofing.xml" "%%_rot%%\Office\Proofing_%lang%_x64.xml"
